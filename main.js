@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 // ---------- Scene ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87b7e6);
-scene.fog = new THREE.Fog(0x87b7e6, 40, 120);
+scene.background = new THREE.Color(0x087f96);
+scene.fog = new THREE.FogExp2(0x087f96, 0.018);
 
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 200);
 
@@ -15,9 +15,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 // Lights
-scene.add(new THREE.HemisphereLight(0xffffff, 0x556644, 0.6));
-const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-sun.position.set(20, 40, 15);
+scene.add(new THREE.HemisphereLight(0x9ef2ff, 0x1d5c55, 0.75));
+const sun = new THREE.DirectionalLight(0x9ef2ff, 1.8);
+sun.position.set(20, 50, 15);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = sun.shadow.camera.bottom = -50;
@@ -27,38 +27,121 @@ scene.add(sun);
 // Ground
 const GROUND_SIZE = 100;
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE),
-  new THREE.MeshStandardMaterial({ color: 0x6fa85a })
+  new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE, 25, 25),
+  new THREE.MeshStandardMaterial({ color: 0xd8c181, roughness: 0.9 })
 );
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
-scene.add(new THREE.GridHelper(GROUND_SIZE, 50, 0x4e7a3f, 0x4e7a3f));
+scene.add(new THREE.GridHelper(GROUND_SIZE, 50, 0x75c7b8, 0x4ca6a0));
 
-// ---------- Character ----------
-const player = new THREE.Group();
-const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3b7ddd });
-const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.8, 8, 16), bodyMat);
-body.position.y = 0.8;
-body.castShadow = true;
-player.add(body);
-const head = new THREE.Mesh(
-  new THREE.SphereGeometry(0.32, 16, 16),
-  new THREE.MeshStandardMaterial({ color: 0xffd9b3 })
+const waterSurface = new THREE.Mesh(
+  new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE),
+  new THREE.MeshPhysicalMaterial({
+    color: 0x58d3da,
+    transparent: true,
+    opacity: 0.28,
+    roughness: 0.15,
+    side: THREE.DoubleSide,
+  })
 );
-head.position.y = 1.65;
-head.castShadow = true;
-player.add(head);
-// Eyes mark the facing direction (+Z)
-for (const x of [-0.12, 0.12]) {
-  const eye = new THREE.Mesh(
-    new THREE.SphereGeometry(0.05, 8, 8),
-    new THREE.MeshStandardMaterial({ color: 0x222222 })
+waterSurface.position.y = 14;
+scene.add(waterSurface);
+
+const bubbles = [];
+const bubbleGeo = new THREE.SphereGeometry(0.08, 8, 8);
+const bubbleMat = new THREE.MeshStandardMaterial({
+  color: 0xc8ffff,
+  transparent: true,
+  opacity: 0.65,
+  roughness: 0.1,
+});
+for (let i = 0; i < 90; i++) {
+  const bubble = new THREE.Mesh(bubbleGeo, bubbleMat);
+  bubble.position.set(
+    THREE.MathUtils.randFloatSpread(GROUND_SIZE),
+    THREE.MathUtils.randFloat(0.5, 13),
+    THREE.MathUtils.randFloatSpread(GROUND_SIZE)
   );
-  eye.position.set(x, 1.7, 0.28);
+  const size = THREE.MathUtils.randFloat(0.5, 2);
+  bubble.scale.setScalar(size);
+  bubble.userData.speed = THREE.MathUtils.randFloat(0.35, 1.1);
+  bubbles.push(bubble);
+  scene.add(bubble);
+}
+
+for (let i = 0; i < 35; i++) {
+  const x = THREE.MathUtils.randFloatSpread(GROUND_SIZE - 8);
+  const z = THREE.MathUtils.randFloatSpread(GROUND_SIZE - 8);
+  const bladeCount = 3 + Math.floor(Math.random() * 4);
+  for (let b = 0; b < bladeCount; b++) {
+    const blade = new THREE.Mesh(
+      new THREE.ConeGeometry(0.12, THREE.MathUtils.randFloat(1.2, 2.8), 5),
+      new THREE.MeshStandardMaterial({ color: b % 2 ? 0x4d9e63 : 0x65bd70, roughness: 0.8 })
+    );
+    blade.position.set(x + THREE.MathUtils.randFloatSpread(0.7), blade.geometry.parameters.height / 2, z + THREE.MathUtils.randFloatSpread(0.7));
+    blade.rotation.z = THREE.MathUtils.randFloatSpread(0.18);
+    blade.castShadow = true;
+    scene.add(blade);
+  }
+}
+
+// ---------- Shark ----------
+const player = new THREE.Group();
+const sharkBlue = new THREE.MeshStandardMaterial({ color: 0x687f8e, roughness: 0.55 });
+const sharkWhite = new THREE.MeshStandardMaterial({ color: 0xe8ece9, roughness: 0.7 });
+const sharkDark = new THREE.MeshStandardMaterial({ color: 0x243640, roughness: 0.6 });
+
+const sharkBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.25, 10, 20), sharkBlue);
+sharkBody.scale.set(0.9, 0.85, 1.55);
+sharkBody.position.y = 1.45;
+sharkBody.castShadow = true;
+player.add(sharkBody);
+
+const belly = new THREE.Mesh(new THREE.SphereGeometry(0.58, 16, 12), sharkWhite);
+belly.scale.set(0.82, 0.45, 1.25);
+belly.position.set(0, 1.15, 0.05);
+belly.castShadow = true;
+player.add(belly);
+
+const snout = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.75, 20), sharkBlue);
+snout.rotation.x = Math.PI / 2;
+snout.position.set(0, 1.42, 1.25);
+snout.castShadow = true;
+player.add(snout);
+
+for (const x of [-0.42, 0.42]) {
+  const eye = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 10, 10),
+    sharkDark
+  );
+  eye.position.set(x, 1.58, 0.86);
   player.add(eye);
 }
+
+const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.2, 3), sharkBlue);
+dorsal.position.set(0, 2.25, -0.15);
+dorsal.rotation.z = -0.12;
+dorsal.castShadow = true;
+player.add(dorsal);
+
+for (const side of [-1, 1]) {
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.15, 3), sharkBlue);
+  fin.position.set(side * 0.72, 1.25, 0.05);
+  fin.rotation.z = side * -Math.PI / 3.2;
+  fin.rotation.y = side * 0.12;
+  fin.castShadow = true;
+  player.add(fin);
+}
+
+const tail = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.5, 3), sharkBlue);
+tail.position.set(0, 1.45, -1.55);
+tail.rotation.x = -Math.PI / 2;
+tail.rotation.z = Math.PI / 2;
+tail.castShadow = true;
+player.add(tail);
 scene.add(player);
+player.position.y = 2;
 
 const PLAYER_RADIUS = 0.4;
 const SPEED = 7;
@@ -108,20 +191,20 @@ const objects = [];
 const countEl = document.getElementById("count");
 
 const SHAPES = [
-  () => new THREE.BoxGeometry(1, 1, 1),
-  () => new THREE.SphereGeometry(0.55, 20, 20),
-  () => new THREE.ConeGeometry(0.55, 1.1, 20),
-  () => new THREE.CylinderGeometry(0.45, 0.45, 1, 20),
-  () => new THREE.TorusGeometry(0.4, 0.17, 12, 24),
   () => new THREE.DodecahedronGeometry(0.6),
-  () => new THREE.TorusKnotGeometry(0.35, 0.12, 64, 12),
+  () => new THREE.IcosahedronGeometry(0.55, 1),
+  () => new THREE.CylinderGeometry(0.35, 0.55, 1.1, 8),
+  () => new THREE.ConeGeometry(0.55, 1.2, 7),
+  () => new THREE.SphereGeometry(0.55, 16, 10),
+  () => new THREE.TorusGeometry(0.4, 0.15, 8, 18),
 ];
 
 function placeRandomObject() {
   const geometry = SHAPES[Math.floor(Math.random() * SHAPES.length)]();
+  const seaColors = [0xff725e, 0xffc857, 0x7ed957, 0xb565d8, 0x9f6b46, 0xe4d7a8];
   const material = new THREE.MeshStandardMaterial({
-    color: new THREE.Color().setHSL(Math.random(), 0.7, 0.55),
-    roughness: 0.5,
+    color: seaColors[Math.floor(Math.random() * seaColors.length)],
+    roughness: 0.75,
     metalness: 0.15,
   });
   const mesh = new THREE.Mesh(geometry, material);
@@ -205,6 +288,11 @@ const camForward = new THREE.Vector3();
 const camRight = new THREE.Vector3();
 
 function update(dt) {
+  for (const bubble of bubbles) {
+    bubble.position.y += bubble.userData.speed * dt;
+    if (bubble.position.y > 13.5) bubble.position.y = 0.5;
+  }
+
   // Camera-relative input
   camForward.set(-Math.sin(camYaw), 0, -Math.cos(camYaw));
   camRight.set(-camForward.z, 0, camForward.x);

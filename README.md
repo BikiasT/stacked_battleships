@@ -1,6 +1,6 @@
-# stacked_battleships — Stacked Blocks 3D sandbox
+# stacked_battleships — Shark Sea 3D sandbox
 
-A tiny browser-based 3D game built with [Three.js](https://threejs.org/): walk a character around a field, jump, and drop random objects that stack on top of each other.
+A tiny browser-based 3D game built with [Three.js](https://threejs.org/): swim a shark through an underwater scene and place coral or rocks that stack on the seabed.
 
 ## Run locally
 
@@ -16,9 +16,9 @@ Three.js is loaded from a CDN, so an internet connection is needed the first tim
 | Key | Action |
 | --- | --- |
 | `W` `A` `S` `D` / arrows | Move (relative to the camera) |
-| `Space` | Jump |
-| `E` or click | Place a random object in front of you |
+| `Space` | Swim upward |
+| `E` or click | Place coral or a rock in front of the shark |
 | Mouse drag or `Q` | Rotate the camera |
 | `C` | Clear all placed objects |
 
-Objects land on top of anything already beneath them, and you can jump onto them to climb.
+Objects land on top of anything already beneath them, and you can swim over or onto them.
